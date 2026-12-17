@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
 context:
-  version: "2.7.1"
+  version: "2.8.0"
   # source
   gh: github.com
   rgh: raw.githubusercontent.com
@@ -11,8 +11,6 @@ context:
   go_mod_mathutil: modernc.org/mathutil
   # build
   go_flags: -s${{ ' -w' if win }}
-  go_path: ${{ '${SRC_DIR}' if unix else '%SRC_DIR%' }}
-  go_bin: ${{ '%LIBRARY_BIN%\\osv-scanner.exe' if win else '${PREFIX}/bin/osv-scanner' }}
   go_licenses_ignore: |-
     --ignore=${{ go_mod }} --ignore=${{ go_mod_asm }} --ignore=${{ go_mod_localereader }} --ignore=${{ go_mod_magic }} --ignore=${{ go_mod_mathutil }}
   rm_rf: ${{ 'rm -rf' if unix else 'rd /s /q' }}
@@ -25,7 +23,7 @@ package:
 
 source:
   - url: https://${{ go_mod }}/archive/refs/tags/v${{ version }}.tar.gz
-    sha256: 35472c072bca6571df8019843c3d2c2c7379160cc2c32fa1fe4c68f86cdd7704
+    sha256: 24f5d55b3ae6b0deb77591112a10d9646d337cbeeb3226c655ca75b5cc62a25d
     target_directory: ${{ go_mod }}
   # github.com/segmentio/asm is an unknown license but is "MIT No Attribution"-licensed
   - url: https://${{ go_mod_asm | replace(gh, rgh) }}/refs/heads/main/LICENSE
@@ -47,12 +45,17 @@ build:
   number: 0
   script:
     content:
-      - ${{ 'export' if unix else 'set' }} "GOPATH=${{ go_path }}"
+      - ${{ 'export' if unix else 'set' }} "GOPATH=${{ '${SRC_DIR}' if unix else '%SRC_DIR%' }}"
       - cd ${{ go_mod }}/cmd/osv-scanner
-      - go build -v -trimpath -o "${{ go_bin }}" -ldflags="${{ go_flags }}" .
-      - go-licenses save . --save_path="${{ go_path }}/library_licenses" ${{ go_licenses_ignore }}
+      - go build
+        -v
+        -trimpath
+        -o "${{ '%LIBRARY_BIN%\\osv-scanner.exe' if win else '${PREFIX}/bin/osv-scanner' }}"
+        -ldflags="${{ go_flags }}"
+        .
+      - go-licenses save . --save_path="${{ '${SRC_DIR}' if unix else '%SRC_DIR%' }}/library_licenses" ${{ go_licenses_ignore }}
       # strip big subdirs of source and text fixtures, some long paths
-      - cd "${{ go_path }}/library_licenses/${{ gh }}"
+      - cd "${{ '${SRC_DIR}' if unix else '%SRC_DIR%' }}/library_licenses/${{ gh }}"
       - ${{ rm_rf }} cyphar/filepath-securejoin/*/
       - ${{ rm_rf }} spdx/tools-golang/*/
 
