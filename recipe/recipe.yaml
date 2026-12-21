@@ -15,7 +15,7 @@ context:
     --ignore=${{ go_mod }} --ignore=${{ go_mod_asm }} --ignore=${{ go_mod_localereader }} --ignore=${{ go_mod_magic }} --ignore=${{ go_mod_mathutil }}
   rm_rf: ${{ 'rm -rf' if unix else 'rd /s /q' }}
   # test
-  grep: ${{ 'grep -iE ' if unix else 'findstr /r /c:' }}
+  grep: "${{ 'grep -iE ' if unix else 'findstr /r /c:' }}"
 
 package:
   name: osv-scanner
